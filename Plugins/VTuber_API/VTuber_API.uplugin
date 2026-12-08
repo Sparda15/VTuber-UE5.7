@@ -1,0 +1,42 @@
+{
+  "FriendlyName": "VTuber_API",
+  "Description": "Base API for moding and add content.",
+  "Category": "Other",
+  "CreatedBy": "LastOneKnight",
+  "CreatedByURL": null,
+  "DocsURL": null,
+  "MarketplaceURL": null,
+  "SupportURL": null,
+  "CanContainContent": true,
+  "IsBetaVersion": false,
+  "IsExperimentalVersion": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "VTuber_API",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "PlatformAllowList": [
+        "Win64"
+      ],
+      "PlatformDenyList": null
+    },
+    {
+      "Name": "VTuber_ExtendedUtils",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "PlatformAllowList": [
+        "Win64"
+      ],
+      "PlatformDenyList": null
+    }
+  ],
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "Plugins": [],
+  "EngineVersion": "5.7.0",
+  "SupportedTargetPlatforms": [
+    "Win64"
+  ]
+}

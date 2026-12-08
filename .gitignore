@@ -1,0 +1,15 @@
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/
+.vs/
+.idea/
+.vscode/
+*.sln
+*.suo
+*.pdb
+*.VC.db
+__pycache__/
+.env
+.env.*
+artifacts/

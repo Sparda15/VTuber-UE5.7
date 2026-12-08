@@ -1,0 +1,11 @@
+* text=auto
+*.uasset binary
+*.umap binary
+*.dll binary
+*.lib binary
+*.a binary
+*.png binary
+# Preserve exact vendor bytes for dependencies.lock.json on every checkout.
+Plugins/VRM4U/** -text
+Plugins/VTuber_API/ThirdParty/** -text
+Plugins/VTuber_API/Data/** -text
