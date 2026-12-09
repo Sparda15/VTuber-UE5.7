@@ -1,4 +1,4 @@
-﻿#include "CameraTrackingComponent.h"
+#include "CameraTrackingComponent.h"
 
 #include "Engine/World.h"
 #include "WebcamCaptureComponent.h"
@@ -58,7 +58,7 @@ void UCameraTrackingComponent::BeginPlay()
 		UE_LOG(LogTemp, Warning, TEXT("WebcamSource auto found = %s"), WebcamSource ? TEXT("YES") : TEXT("NO"));
 	}
 
-	if (!WebcamSource)
+	if (!WebcamSource && TrackingSource == EVTuberTrackingSource::HaarDebug)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("CameraTrackingComponent: No se encontro WebcamCaptureComponent en el Owner."));
 	}
@@ -151,7 +151,9 @@ void UCameraTrackingComponent::TickComponent(
 
 	if (!bProviderUpdated)
 	{
-		return;
+		// Continue the hold/loss path even when the UDP sender stops.
+		Out = FVTuberFaceFrame{};
+		Out.TimeSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 	}
 
 	ApplyHoldAndSmoothing(DeltaTime, Out);
@@ -339,34 +341,11 @@ void UCameraTrackingComponent::ApplyHoldAndSmoothing(float DeltaTime, FVTuberFac
 		LastValidFaceFrame = Out;
 		LastFaceDetectionTime = Now;
 
-
-		if (bInvertYaw)
-		{
-			Out.Yaw *= -1.f;
-		}
-
-		if (bInvertPitch)
-		{
-			Out.Pitch *= -1.f;
-		}
-
-		if (bInvertRoll)
-		{
-			Out.Roll *= -1.f;
-		}
-
-		Out.Yaw *= YawMultiplier;
-		Out.Pitch *= PitchMultiplier;
-		Out.Roll *= RollMultiplier;
-
-		Out.Yaw = FMath::Clamp(Out.Yaw, -MaxYaw, MaxYaw);
-		Out.Pitch = FMath::Clamp(Out.Pitch, -MaxPitch, MaxPitch);
-		Out.Roll = FMath::Clamp(Out.Roll, -MaxRoll, MaxRoll);
-
 	}
 	else
 	{
-		const bool bRecentlyHadFace = (Now - LastFaceDetectionTime) <= FaceLostHoldTime;
+		const bool bRecentlyHadFace = LastValidFaceFrame.bHasFace
+			&& (Now - LastFaceDetectionTime) <= FMath::Max(0.f, FaceLostHoldTime);
 
 		if (bRecentlyHadFace)
 		{
@@ -395,6 +374,34 @@ void UCameraTrackingComponent::ApplyHoldAndSmoothing(float DeltaTime, FVTuberFac
 		Out.Roll = CalibratedRotation.Roll;
 	}
 
+	if (Out.bHasFace)
+	{
+
+		if (bInvertYaw)
+		{
+			Out.Yaw *= -1.f;
+		}
+
+		if (bInvertPitch)
+		{
+			Out.Pitch *= -1.f;
+		}
+
+		if (bInvertRoll)
+		{
+			Out.Roll *= -1.f;
+		}
+
+		Out.Yaw *= YawMultiplier;
+		Out.Pitch *= PitchMultiplier;
+		Out.Roll *= RollMultiplier;
+
+		Out.Yaw = FMath::Clamp(Out.Yaw, -MaxYaw, MaxYaw);
+		Out.Pitch = FMath::Clamp(Out.Pitch, -MaxPitch, MaxPitch);
+		Out.Roll = FMath::Clamp(Out.Roll, -MaxRoll, MaxRoll);
+
+	}
+
 
 	const float SafeDeltaTime = FMath::Clamp(DeltaTime, 1.f / 240.f, 1.f / 15.f);
 	const float SafeSmoothingSpeed = FMath::Max(FaceSmoothingSpeed, 0.01f);
@@ -420,6 +427,9 @@ void UCameraTrackingComponent::ApplyHoldAndSmoothing(float DeltaTime, FVTuberFac
 
 		Out = SmoothedFaceFrame;
 	}
+
+	Out.BlinkLeft = Out.BlinkL;
+	Out.BlinkRight = Out.BlinkR;
 
 }
 
@@ -489,14 +499,10 @@ void UCameraTrackingComponent::DestroyTrackingProvider()
 
 void UCameraTrackingComponent::CalibrateNeutralPose()
 {
-	FVTuberFaceFrame CurrentFrame;
+	const FVTuberFaceFrame CurrentFrame = LastValidFaceFrame;
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 
-	{
-		FScopeLock Lock(&FaceFrameMutex);
-		CurrentFrame = LatestFaceFrame;
-	}
-
-	if (!CurrentFrame.bHasFace)
+	if (!CurrentFrame.bHasFace || Now - LastFaceDetectionTime > FaceLostHoldTime)
 	{
 		UE_LOG(
 			LogTemp,
@@ -514,6 +520,7 @@ void UCameraTrackingComponent::CalibrateNeutralPose()
 
 	NeutralRotation.Normalize();
 	bHasNeutralRotation = true;
+	bHasSmoothedFaceFrame = false;
 
 	UE_LOG(
 		LogTemp,
@@ -529,6 +536,7 @@ void UCameraTrackingComponent::ClearNeutralPose()
 {
 	NeutralRotation = FRotator::ZeroRotator;
 	bHasNeutralRotation = false;
+	bHasSmoothedFaceFrame = false;
 
 	UE_LOG(LogTemp, Log, TEXT("Neutral pose cleared."));
 }

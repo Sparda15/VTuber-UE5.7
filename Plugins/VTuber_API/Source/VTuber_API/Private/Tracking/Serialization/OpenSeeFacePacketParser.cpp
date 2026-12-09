@@ -159,6 +159,28 @@ bool FOpenSeeFacePacketParser::ParseFirstFace(
 		return false;
 	}
 
+	// Translation, landmark confidence, 2D landmarks, then 3D points.
+	if (!SkipBytes(Packet, Offset, sizeof(float) *
+		(3 + LandmarkCount + LandmarkCount * 2 + Point3DCount * 3)))
+	{
+		return false;
+	}
+	float Features[FeatureCount] = {};
+	for (float& Feature : Features)
+	{
+		if (!ReadFloat(Packet, Offset, Feature) || !FMath::IsFinite(Feature))
+		{
+			return false;
+		}
+	}
+	if (!FMath::IsFinite(Timestamp) || !FMath::IsFinite(Fit3DError)
+		|| !FMath::IsFinite(RawEulerX) || !FMath::IsFinite(RawEulerY)
+		|| !FMath::IsFinite(RawEulerZ) || !FMath::IsFinite(LeftEyeOpen)
+		|| !FMath::IsFinite(RightEyeOpen) || FaceId < 0)
+	{
+		return false;
+	}
+
 	const bool bValid3D =
 		bGot3DPoints != 0
 		&& FMath::IsFinite(Fit3DError);
@@ -192,8 +214,16 @@ bool FOpenSeeFacePacketParser::ParseFirstFace(
 	OutFrame.Yaw = ConvertedYaw;
 	OutFrame.Roll = ConvertedRoll;
 
-	OutFrame.BlinkLeft = FMath::Clamp(1.f - LeftEyeOpen, 0.f, 1.f);
-	OutFrame.BlinkRight = FMath::Clamp(1.f - RightEyeOpen, 0.f, 1.f);
+	// OpenSeeFace facetracker.py sends eye openness R, L in the header.
+	// The last 14 floats are features; mouth_open=12, corner_updown_l/r=8/10.
+	OutFrame.BlinkL = FMath::Clamp(1.f - LeftEyeOpen, 0.f, 1.f);
+	OutFrame.BlinkR = FMath::Clamp(1.f - RightEyeOpen, 0.f, 1.f);
+	OutFrame.BlinkLeft = OutFrame.BlinkL;
+	OutFrame.BlinkRight = OutFrame.BlinkR;
+	OutFrame.JawOpen = FMath::Clamp(Features[12], 0.f, 1.f);
+	// Smile is our normalized estimate from raised mouth corners, not a
+	// separate field in the OpenSeeFace protocol.
+	OutFrame.Smile = FMath::Clamp((Features[8] + Features[10]) * 0.5f, 0.f, 1.f);
 
 	return true;
 }

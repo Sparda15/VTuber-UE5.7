@@ -50,6 +50,10 @@ powershell -ExecutionPolicy Bypass -File Scripts/SmokeTest.ps1 -EngineRoot "D:\E
 5. Para cámara, añade `WebcamCaptureComponent` al mismo actor, selecciona el dispositivo y configura la captura. HaarDebug es detección básica de rostro, no seguimiento facial completo.
 6. Importa tu `.vrm` con VRM4U y conecta explícitamente los valores de tracking a huesos/morph targets mediante tu Animation Blueprint. El proyecto no implementa automáticamente esa conexión.
 
+## Expresiones OpenSeeFace (continuación)
+
+Ya se leen JawOpen, Smile y parpadeos independientes; los alias BlinkLeft/Right se sincronizan con BlinkL/R. La pérdida de señal libera la pose tras FaceLostHoldTime y la recalibración usa datos crudos. Sigue la [guía paso a paso](Docs/OpenSeeFace.md) para probarlo desde Blueprint.
+
 ## OpenSeeFace, UDP y MediaPipe
 
 - Para OpenSeeFace, ejecutar el tracker externo por separado: [OpenSeeFace](https://github.com/emilianavt/OpenSeeFace). Sus modelos y entorno Python no están incluidos.
