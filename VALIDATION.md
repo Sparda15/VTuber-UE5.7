@@ -40,3 +40,16 @@ Los 1303 archivos de dependencias siguen coincidiendo con sus SHA-256. No se cam
 ## Pendiente
 
 La precisión de las expresiones con una persona, los signos de giro en cada rig y la conexión a los morph targets del VRM requieren prueba visual. MediaPipe nativo, vocales y captura real quedan fuera de este paso.
+
+
+# Galería 2D / 3D — 9 de diciembre de 2026
+
+## Assets y compilación
+
+PASS: compilación VTuberLabEditor con las clases de marioneta/galería. Generación de dos Blueprints, dos materiales y L_ExpressionGallery mediante Python de Unreal: 0 errores y 0 advertencias en la ejecución final.
+
+## Render GPU
+
+PASS: tres PNG diferentes a 1600×900, renderizados por Unreal 5.7.4 con D3D12 fuera de pantalla. Se revisaron las capturas y se ajustó el relleno del material 3D para mantener visibles las zonas en sombra. Poses: neutral, guiño/sonrisa y apertura de boca/giro. Copias de referencia en Docs/Images.
+
+Las imágenes usan FVTuberFaceFrame sintéticos, no seguimiento de webcam. La entrada OpenSeeFace en directo queda conectada a ambos actores pero no se ha probado visualmente con una persona. Los modelos no validan importación VRM, huesos ni morph targets; animan componentes geométricos.

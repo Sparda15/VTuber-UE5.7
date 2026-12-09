@@ -2,6 +2,12 @@
 
 Proyecto inicial C++ para Windows x64 con **VTuber_API** (captura de cámara y seguimiento facial) y **VRM4U** (importación de avatares VRM). Incluye las dependencias necesarias para compilar; no requiere submódulos ni Git LFS.
 
+## Modelos visuales de prueba
+
+Incluye una marioneta 2D plana y otra 3D con boca, parpadeos y pose de cabeza. Abre `/Game/VTuberTests/L_ExpressionGallery` y pulsa Play. Las poses de la demo son sintéticas; también admite OpenSeeFace con `-VTuberLive`. Son modelos por componentes, no Live2D/VRM. Ver [guía de modelos y capturas](Docs/TestAvatars.md).
+
+![Prueba 2D y 3D renderizada en Unreal](Docs/Images/02_wink_smile.png)
+
 ## Requisitos
 
 | Requisito | Versión / detalle |
