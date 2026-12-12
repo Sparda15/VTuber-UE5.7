@@ -39,3 +39,13 @@ powershell -ExecutionPolicy Bypass -File Scripts/CaptureGallery.ps1 -EngineRoot 
 Usa render GPU fuera de pantalla a 1600×900. Guarda `01_neutral.png`, `02_wink_smile.png` y `03_mouth_pose.png` en `artifacts/VTuberGallery`. Necesita GPU/RHI; `-nullrhi` no sirve para estas capturas. La primera ejecución puede tardar mientras compila shaders.
 
 El script `Scripts/create_test_avatars.py` permite regenerar materiales, Blueprints y mapa dentro del editor, habilitando PythonScriptPlugin y EditorScriptingUtilities. La geometría está definida en `Source/VTuberLab/VTuberTestAvatar.cpp`.
+
+### Iniciar ambos programas juntos en Windows
+
+Con Python 3 y el proyecto compilado, ejecuta desde la raíz del repositorio lo siguiente, ajustando las rutas.
+
+```powershell
+python Scripts/LiveGallery.py --engine-root "D:\Epic\UE_5.7" --tracker "D:\OpenSeeFace\Binary\facetracker.exe" --camera 0
+```
+
+Añade `--check` para comprobar los archivos sin abrir la cámara. Sin esa opción el lanzador activa la cámara y envía el seguimiento a Unreal por UDP local. Cierra la ventana de juego para detener el tracker. Mantén la consola abierta mientras juegas. Si tienes varias cámaras, cambia el índice de `--camera`.
