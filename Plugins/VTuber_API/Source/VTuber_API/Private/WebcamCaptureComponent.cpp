@@ -1,21 +1,8 @@
-﻿#include "WebcamCaptureComponent.h"
+#include "WebcamCaptureComponent.h"
 
 #include "Engine/Texture2D.h"
 #include "Async/Async.h"
 #include "HAL/PlatformProcess.h"
-
-// Para enumerar cámaras disponibles
-#if PLATFORM_WINDOWS
-#include "Windows/AllowWindowsPlatformTypes.h"
-#include "Windows/PreWindowsApi.h"
-
-THIRD_PARTY_INCLUDES_START
-#include <dshow.h>
-THIRD_PARTY_INCLUDES_END
-
-#include "Windows/PostWindowsApi.h"
-#include "Windows/HideWindowsPlatformTypes.h"
-#endif
 
 // OpenCV SOLO en cpp
 #include "OpenCVHelper.h"
@@ -66,11 +53,8 @@ void UWebcamCaptureComponent::StartCapture()
 		return;
 	}
 
-	if (!CameraSelection.IsEmpty())
-	{
-		CameraIndex = FCString::Atoi(*CameraSelection);
-	}
-
+	if (CaptureThread.joinable()) CaptureThread.join();
+	if (!ResolveCamera()) return;
 	bIsCapturing.store(true);
 	bShuttingDown.store(false);
 	CaptureThread = std::thread(&UWebcamCaptureComponent::CaptureThreadFunction, this);
@@ -79,12 +63,7 @@ void UWebcamCaptureComponent::StartCapture()
 
 void UWebcamCaptureComponent::StopCapture()
 {
-	bShuttingDown.store(true); ///
-	if (!bIsCapturing.load())
-	{
-		return;
-	}
-
+	bShuttingDown.store(true);
 	bIsCapturing.store(false);
 	if (CaptureThread.joinable())
 	{
@@ -239,16 +218,7 @@ void UWebcamCaptureComponent::CaptureThreadFunction()
 
 #if PLATFORM_WINDOWS
 
-	bool bOpened = Cap.open(CameraIndex, cv::CAP_MSMF);
-
-	if (!bOpened)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("MSMF failed. Trying DSHOW..."));
-
-		Cap.release();
-		bOpened = Cap.open(CameraIndex, cv::CAP_DSHOW);
-	}
-
+	const bool bOpened = Cap.open(CameraIndex, cv::CAP_DSHOW);
 #else
 
 	const bool bOpened = Cap.open(CameraIndex);
@@ -355,152 +325,13 @@ void UWebcamCaptureComponent::CaptureThreadFunction()
 	Cap.release();
 }
 
-// enum list of cameras
-TArray<FString> UWebcamCaptureComponent::GetAvailableCameraOptions() const
-{
-	TArray<FString> Options;
-
-	for (const FVTuberCameraDeviceInfo& Device : CachedCameraDevices)
-	{
-		Options.Add(Device.DisplayName);
-	}
-
-	if (Options.Num() == 0)
-	{
-		Options.Add(TEXT("0 - Camera 0"));
-	}
-
-	return Options; 
-}
-
-void UWebcamCaptureComponent::RefreshCameraList()
-	{
-		CachedCameraDevices.Empty();
-
-#if PLATFORM_WINDOWS
-		HRESULT HrCoInit = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-		const bool bShouldUninitializeCOM = SUCCEEDED(HrCoInit);
-
-		ICreateDevEnum* DeviceEnum = nullptr;
-		HRESULT Hr = CoCreateInstance(
-			CLSID_SystemDeviceEnum,
-			nullptr,
-			CLSCTX_INPROC_SERVER,
-			IID_PPV_ARGS(&DeviceEnum)
-		);
-
-		if (FAILED(Hr) || !DeviceEnum)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("RefreshCameraList: can NOT ICreateDevEnum."));
-			if (bShouldUninitializeCOM)
-			{
-				CoUninitialize();
-			}
-			return;
-		}
-
-		IEnumMoniker* EnumMoniker = nullptr;
-		Hr = DeviceEnum->CreateClassEnumerator(CLSID_VideoInputDeviceCategory, &EnumMoniker, 0);
-
-		if (Hr != S_OK || !EnumMoniker)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("RefreshCameraList: NO Cameras in DirectShow."));
-			DeviceEnum->Release();
-
-			if (bShouldUninitializeCOM)
-			{
-				CoUninitialize();
-			}
-			return;
-		}
-
-		IMoniker* Moniker = nullptr;
-		ULONG Fetched = 0;
-		int32 EnumeratedCameraIndex = 0;
-
-		while (EnumMoniker->Next(1, &Moniker, &Fetched) == S_OK)
-		{
-			IPropertyBag* PropertyBag = nullptr;
-			Hr = Moniker->BindToStorage(nullptr, nullptr, IID_PPV_ARGS(&PropertyBag));
-
-			if (SUCCEEDED(Hr) && PropertyBag)
-			{
-				VARIANT FriendlyNameVariant;
-				VariantInit(&FriendlyNameVariant);
-
-				FString CameraName = FString::Printf(TEXT("Camera %d"), EnumeratedCameraIndex);
-
-				Hr = PropertyBag->Read(L"FriendlyName", &FriendlyNameVariant, nullptr);
-				if (SUCCEEDED(Hr) && FriendlyNameVariant.vt == VT_BSTR)
-				{
-					CameraName = FString(FriendlyNameVariant.bstrVal);
-				}
-
-				VariantClear(&FriendlyNameVariant);
-
-				FVTuberCameraDeviceInfo Info;
-				Info.Index = EnumeratedCameraIndex;
-				Info.Name = CameraName;
-				Info.DisplayName = FString::Printf(TEXT("%d - %s"), EnumeratedCameraIndex, *CameraName);
-
-				CachedCameraDevices.Add(Info);
-
-				PropertyBag->Release();
-			}
-
-			Moniker->Release();
-			Moniker = nullptr;
-
-			EnumeratedCameraIndex++;
-		}
-
-		EnumMoniker->Release();
-		DeviceEnum->Release();
-
-		if (bShouldUninitializeCOM)
-		{
-			CoUninitialize();
-		}
-#endif
-
-		if (CachedCameraDevices.Num() == 0)
-		{
-			FVTuberCameraDeviceInfo Fallback;
-			Fallback.Index = 0;
-			Fallback.Name = TEXT("Camera 0");
-			Fallback.DisplayName = TEXT("0 - Camera 0");
-			CachedCameraDevices.Add(Fallback);
-		}
-
-		CameraSelection = CachedCameraDevices[0].DisplayName;
-
-		UE_LOG(LogTemp, Log, TEXT("RefreshCameraList: %d cameras(s) detected(s)."), CachedCameraDevices.Num());
-
-		for (const FVTuberCameraDeviceInfo& Device : CachedCameraDevices)
-		{
-			UE_LOG(LogTemp, Log, TEXT("Camera %d: %s"), Device.Index, *Device.Name);
-		}
-	}
 void UWebcamCaptureComponent::TestSelectedCamera()
 {
-	if (!CameraSelection.IsEmpty())
-	{
-		CameraIndex = FCString::Atoi(*CameraSelection);
-	}
-
-		
+	if (IsCapturing() || !ResolveCamera()) return;
 	cv::VideoCapture TestCap;
 #if PLATFORM_WINDOWS
-	FString BackendUsed = TEXT("MSMF");
-	bool bOpened = TestCap.open(CameraIndex, cv::CAP_MSMF);
-
-	if (!bOpened)
-	{
-		TestCap.release();
-
-		BackendUsed = TEXT("DSHOW");
-		bOpened = TestCap.open(CameraIndex, cv::CAP_DSHOW);
-	}
+	FString BackendUsed = TEXT("DSHOW");
+	const bool bOpened = TestCap.open(CameraIndex, cv::CAP_DSHOW);
 #else
 	FString BackendUsed = TEXT("Default");
 	bool bOpened = TestCap.open(CameraIndex);

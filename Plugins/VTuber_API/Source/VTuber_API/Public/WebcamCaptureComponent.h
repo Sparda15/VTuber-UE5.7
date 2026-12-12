@@ -37,11 +37,11 @@ public:
 	/// which you can call from Blueprint or C++.
 	/// The format of CameraSelection options is "Index - DisplayName".
 	/// </>
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VTuber|Webcam")
+	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly, Category = "VTuber|Webcam")
 	TArray<FVTuberCameraDeviceInfo> CachedCameraDevices;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VTuber|Webcam", meta = (GetOptions = "GetAvailableCameraOptions"))
-	FString CameraSelection = TEXT("0 - Camera 0");
+	FString CameraSelection;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VTuber|Webcam")
 	bool bAutoStartCapture = false;
@@ -74,8 +74,8 @@ public:
 	TObjectPtr<UTexture2D> WebcamTexture = nullptr;
 
 	// Configuracion
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VTuber|Webcam")
-	int32 CameraIndex = 0;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Transient, Category = "VTuber|Webcam")
+	int32 CameraIndex = INDEX_NONE;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VTuber|Webcam")
 	int32 MaxCameraProbeIndex = 8;
@@ -99,6 +99,7 @@ public:
 	UFUNCTION(BlueprintCallable, CallInEditor, Category = "VTuber|Webcam")
 	void TestSelectedCamera();
 private:
+	bool ResolveCamera();
 	// thread
 	std::thread CaptureThread;
 	std::atomic<bool> bIsCapturing{ false };

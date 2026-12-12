@@ -45,7 +45,19 @@ El script `Scripts/create_test_avatars.py` permite regenerar materiales, Bluepri
 Con Python 3 y el proyecto compilado, ejecuta desde la raíz del repositorio lo siguiente, ajustando las rutas.
 
 ```powershell
-python Scripts/LiveGallery.py --engine-root "D:\Epic\UE_5.7" --tracker "D:\OpenSeeFace\Binary\facetracker.exe" --camera 0
+python Scripts/LiveGallery.py --engine-root "D:\Epic\UE_5.7" --tracker "D:\OpenSeeFace\Binary\facetracker.exe"
 ```
 
-Añade `--check` para comprobar los archivos sin abrir la cámara. Sin esa opción el lanzador activa la cámara y envía el seguimiento a Unreal por UDP local. Cierra la ventana de juego para detener el tracker. Mantén la consola abierta mientras juegas. Si tienes varias cámaras, cambia el índice de `--camera`.
+Usa `--list-cameras` para consultar la lista de OpenSeeFace sin activar vídeo. La lista se ordena por nombre y conserva los índices originales. Con varias cámaras el lanzador pide elegir. Con una sola la selecciona automáticamente.
+
+- Para recordar una cámara aunque cambie el orden, añade `--camera-name "Nombre exacto"` al comando. Si falta o hay dos con ese nombre, el lanzador se detiene.
+- Para distinguir nombres repetidos usa `--camera 1` con el índice actual. Puede cambiar al reconectar dispositivos.
+- Añade `--check` para validar las rutas y la selección sin abrir la cámara.
+
+Mantén la consola abierta. Al cerrar el juego el lanzador detiene OpenSeeFace. La galería recibe los datos por UDP local. Evita abrir la misma cámara desde el componente de captura de Unreal a la vez.
+
+### Captura directa desde Blueprints en Windows
+
+En `WebcamCaptureComponent`, pulsa **Refresh Camera List**, elige **Camera Selection** y usa **Test Selected Camera** o **Start Capture**. Solo estas dos últimas acciones abren la cámara. La lista es temporal. Al refrescar se conserva la selección. Cuando DirectShow proporciona una ruta de dispositivo, el selector añade una huella de esa ruta para diferenciar cámaras iguales. Si cambia la ruta, vuelve a elegir el dispositivo.
+
+La enumeración y la captura usan DirectShow. Se elimina el intento previo con MSMF porque los índices pueden diferir. Los controladores exclusivos de MSMF requieren otra vía de captura. Las selecciones antiguas con formato `índice - nombre` se resuelven por nombre único. Si un Blueprint escribía `CameraIndex`, cambia ese nodo por una asignación de `CameraSelection` usando `DisplayName` de la lista. El índice es ahora un resultado de la selección.
