@@ -16,7 +16,7 @@ public class VTuber_API : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "Projects"
+            "Projects", "Slate", "SlateCore"
         });
 
         if (Target.Platform == UnrealTargetPlatform.Win64)

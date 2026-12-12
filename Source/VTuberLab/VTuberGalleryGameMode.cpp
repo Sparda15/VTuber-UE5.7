@@ -1,5 +1,6 @@
 #include "VTuberGalleryGameMode.h"
 #include "VTuberTestAvatar.h"
+#include "VTuberPanel.h"
 #include "CameraTrackingComponent.h"
 #include "VTuberUDPReceiverComponent.h"
 #include "Camera/CameraActor.h"
@@ -47,6 +48,7 @@ void AVTuberGalleryGameMode::BeginPlay()
     for (int32 Index = 0; Index < 2; ++Index)
     {
         auto* Light = GetWorld()->SpawnActor<ADirectionalLight>(FVector(200, 0, 250), FRotator(-25, Index ? 150 : 220, 0));
+        CastChecked<UDirectionalLightComponent>(Light->GetLightComponent())->SetForwardShadingPriority(Index ? 0 : 1);
         Light->GetLightComponent()->SetIntensity(Index ? 1.5f : 4.f);
     }
     if (bLive)
@@ -62,6 +64,10 @@ void AVTuberGalleryGameMode::BeginPlay()
         Tracking->OnFaceFrameUpdated.AddDynamic(Flat, &AVTuberTestAvatar::ApplyTrackingFrame);
         Tracking->OnFaceFrameUpdated.AddDynamic(Solid, &AVTuberTestAvatar::ApplyTrackingFrame);
         Tracking->RegisterComponent();
+        if (FParse::Param(FCommandLine::Get(), TEXT("VTuberPanel")))
+        {
+            ShowVTuberPanel(Tracking);
+        }
         PoseName = TEXT("OPENSEEFACE / UDP 11573");
     }
     else SetPose(0);
@@ -90,6 +96,16 @@ void AVTuberGalleryGameMode::SetPose(int32 Index)
 void AVTuberGalleryGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (bLive && bCapture)
+    {
+        Elapsed += DeltaSeconds;
+        if (Elapsed > 5 && Shot == 0)
+        {
+            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("VTuberPanel.png")), true, false);
+            ++Shot;
+        }
+        if (Elapsed > 7) FPlatformMisc::RequestExit(false);
+    }
     if (!Flat || !Solid || bLive) return;
     Elapsed += DeltaSeconds;
     if (!bCapture) SetPose(FMath::FloorToInt(Elapsed / 3.f) % 3);

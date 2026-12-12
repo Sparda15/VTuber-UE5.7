@@ -40,6 +40,24 @@ Usa render GPU fuera de pantalla a 1600×900. Guarda `01_neutral.png`, `02_wink_
 
 El script `Scripts/create_test_avatars.py` permite regenerar materiales, Blueprints y mapa dentro del editor, habilitando PythonScriptPlugin y EditorScriptingUtilities. La geometría está definida en `Source/VTuberLab/VTuberTestAvatar.cpp`.
 
+### Panel de seguimiento en la galería
+
+Con el proyecto compilado, ejecuta desde la raíz en Windows y adapta las rutas.
+
+```powershell
+python Scripts/LiveGallery.py --engine-root "D:\Epic\UE_5.7" --tracker "D:\OpenSeeFace\Binary\facetracker.exe" --panel
+```
+
+![Controles dentro de Unreal](Images/Panel.png)
+
+1. Elige la cámara en el desplegable. Usa **Actualizar** si conectas o desconectas dispositivos. Puedes añadir `--camera-name "Nombre exacto"` para preseleccionar una cámara.
+2. Elige resolución y FPS. Son valores solicitados al controlador. Si quieres ver la imagen de OpenSeeFace en una ventana aparte, marca la vista previa.
+3. Pulsa **Iniciar**. Si el índice cambia al comprobar la selección, revisa la cámara y pulsa de nuevo.
+4. Cuando aparezca **Rostro detectado**, mira al frente y pulsa **Calibrar postura neutra**.
+5. Pulsa **Detener** antes de cambiar los ajustes. El panel gestiona su propio proceso de OpenSeeFace. Evita ejecutar otro emisor en el mismo puerto.
+
+El panel forma parte del plugin y la galería lo muestra con `--panel`. El modo Play habitual sigue mostrando las poses de demostración.
+
 ### Iniciar ambos programas juntos en Windows
 
 Con Python 3 y el proyecto compilado, ejecuta desde la raíz del repositorio lo siguiente, ajustando las rutas.

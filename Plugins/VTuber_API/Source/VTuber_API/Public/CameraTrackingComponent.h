@@ -69,6 +69,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "VTuber|Tracking")
 	void ClearNeutralPose();
 
+	bool HasTrackedFace() const { return LatestFaceFrame.bHasFace; }
+
 
 
 	//for cutomizing orientation

@@ -1,5 +1,6 @@
 """Run the Unreal gallery and a local OpenSeeFace tracker together."""
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -8,6 +9,7 @@ import time
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--engine-root", type=Path, required=True)
 parser.add_argument("--tracker", type=Path, required=True, help="Path to facetracker.exe")
+parser.add_argument("--panel", action="store_true", help="Select and start cameras inside Unreal")
 selection = parser.add_mutually_exclusive_group()
 selection.add_argument("--camera", type=int)
 selection.add_argument("--camera-name")
@@ -21,6 +23,13 @@ project = root / "VTuberLab.uproject"
 for path in (editor, tracker, project, root / "Content/VTuberTests/L_ExpressionGallery.umap"):
     if not path.is_file():
         parser.error(f"Missing file: {path}")
+if args.panel and not (args.check or args.list_cameras):
+    if args.camera is not None:
+        parser.error("Use --camera-name or select a device in the panel.")
+    env = dict(os.environ, VTUBER_TRACKER=str(tracker), VTUBER_CAMERA=args.camera_name or "")
+    raise SystemExit(subprocess.call([str(editor), str(project), "/Game/VTuberTests/L_ExpressionGallery",
+                                     "-game", "-windowed", "-VTuberLive", "-VTuberPanel",
+                                     "-NoLiveCoding"], env=env))
 try:
     result = subprocess.run([str(tracker), "-l", "1"], cwd=tracker.parent,
                             capture_output=True, timeout=30, check=True,
